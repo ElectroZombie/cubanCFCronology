@@ -1,3 +1,14 @@
+/*
+╔════════════════════════════════════════════════════════════════════════════╗
+║  DESACTIVADO para pruebas locales                                          ║
+║  Este archivo usa @supabase/supabase-js y requiere una conexión a          ║
+║  Supabase remoto. Para pruebas locales con PostgreSQL usa:                 ║
+║    npm run db:seed:local   (ejecuta scripts/seed-local.mjs)                ║
+║                                                                              ║
+║  Para reactivar, eliminar los marcadores de comentario /* ... */            ║
+╚════════════════════════════════════════════════════════════════════════════╝
+*/
+
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -196,3 +207,5 @@ await insertMissing(
 console.log(
   `Seed complete: ${authors.length} authors, ${works.length} works, ${seed.editorials.length} publishers.`,
 );
+
+/* fin del comentario de desactivación */
