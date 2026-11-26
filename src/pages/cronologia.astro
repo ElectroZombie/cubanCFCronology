@@ -1,18 +1,38 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { getPublishedChronicles } from '../lib/content';
+import { getPublishedWorksWithAuthors } from '../lib/content';
 import { createPublicSupabaseClient } from '../lib/supabase';
 import { PUBLIC_SUPABASE_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
 
 const supabaseConfigured = Boolean(PUBLIC_SUPABASE_URL && PUBLIC_SUPABASE_KEY);
-const chronicles = supabaseConfigured
-  ? await getPublishedChronicles(createPublicSupabaseClient())
+const works = supabaseConfigured
+  ? await getPublishedWorksWithAuthors(createPublicSupabaseClient())
   : [];
+
+// Agrupa automáticamente las obras por año a partir de sus fechas.
+const worksByYear = new Map<number, typeof works>();
+for (const work of works) {
+  const bucket = worksByYear.get(work.year) ?? [];
+  bucket.push(work);
+  worksByYear.set(work.year, bucket);
+}
+const years = [...worksByYear.keys()].sort((a, b) => a - b);
+
+const workTypeLabels: Record<string, string> = {
+  short_story: 'Cuento',
+  novel: 'Novela',
+  poetry: 'Poesía',
+  play: 'Teatro',
+  essay: 'Ensayo',
+  chronicle: 'Crónica',
+  anthology: 'Antología',
+  comic: 'Historieta',
+};
 ---
 
 <BaseLayout
   title="Cronología"
-  description="Cronología de obras publicadas de ciencia ficción y fantasía cubanas."
+  description="Cronología automática de obras de ciencia ficción y fantasía cubanas, ordenadas por año."
 >
   <!-- Breadcrumbs -->
   <div class="panel p-4 mb-6 border-green-600/30">
@@ -37,7 +57,9 @@ const chronicles = supabaseConfigured
       </p>
       <h1 class="mt-2 font-mono text-3xl text-bone-50">Cronología</h1>
       <p class="mt-3 max-w-2xl text-bone-300">
-        Obras de tipo crónica ordenadas por año de publicación.
+        Línea de tiempo generada automáticamente a partir de las fechas de las
+        obras publicadas. {works.length} obras distribuidas en {years.length}{' '}
+        años.
       </p>
     </header>
 
@@ -46,52 +68,59 @@ const chronicles = supabaseConfigured
         <h2 class="font-mono text-xl text-bone-50 mb-4">Conexión pendiente</h2>
         <p class="text-bone-300 mb-4">
           La cronología estará disponible cuando se configure la conexión con la
-          base de datos de Supabase.
+          base de datos.
         </p>
         <a href="/" class="btn-ship inline-block">
           Volver al inicio
         </a>
       </section>
-    ) : chronicles.length === 0 ? (
+    ) : works.length === 0 ? (
       <section class="panel p-8 border-green-600/30">
         <h2 class="font-mono text-xl text-bone-50 mb-4">
-          Sin crónicas registradas
+          Sin obras registradas
         </h2>
         <p class="text-bone-300 mb-4">
-          Todavía no hay crónicas publicadas en el registro. Los datos se
-          poblarán desde la fuente Korad una vez que la base de datos esté
-          configurada.
+          Todavía no hay obras publicadas. Los datos se poblarán desde la fuente
+          Korad una vez configurada la base de datos.
         </p>
         <a href="/" class="btn-ship inline-block">
           Volver al inicio
         </a>
       </section>
     ) : (
-      <ol class="divide-y divide-green-600/25 border-l border-green-600/50 pl-5">
-        {chronicles.map((work) => (
-          <li class="relative py-5 pl-2">
-            <time
-              class="font-mono text-sm text-green-400"
-              datetime={`${work.year}`}
-            >
-              {work.year}
-            </time>
-            <h2 class="mt-1 font-mono text-lg text-bone-50">
-              <a href={`/obras/${work.slug}`}>{work.title}</a>
-            </h2>
-            {work.link && (
-              <a
-                href={work.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="mt-1 inline-block text-sm"
-              >
-                Fuente
-              </a>
-            )}
-          </li>
+      <div class="space-y-10">
+        {years.map((year) => (
+          <div class="border-l border-green-600/50 pl-5">
+            <h2 class="font-mono text-2xl text-green-400 glow-text">{year}</h2>
+            <ul class="mt-4 space-y-3">
+              {worksByYear.get(year)!.map((work) => (
+                <li class="work-card mb-0 p-4">
+                  <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                    <h3 class="font-mono text-lg text-bone-50">
+                      <a href={`/obras/${work.slug}`}>{work.title}</a>
+                    </h3>
+                    <span class="shrink-0 font-mono text-xs text-bone-400">
+                      {workTypeLabels[work.type] ?? work.type}
+                    </span>
+                  </div>
+                  {work.authors.length > 0 && (
+                    <p class="mt-1 text-sm text-bone-400">
+                      {work.authors.map((author, index) => (
+                        <>
+                          {index > 0 && ', '}
+                          <a href={`/autores/${author.slug}`}>
+                            {author.fullname}
+                          </a>
+                        </>
+                      ))}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
         ))}
-      </ol>
+      </div>
     )}
   </section>
 </BaseLayout>

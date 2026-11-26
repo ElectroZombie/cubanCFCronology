@@ -61,8 +61,45 @@ body {
   @apply bg-space-900 text-bone-50;
   margin: 0;
   font-family: var(--font-sans);
-  line-height: 1.5;
+  line-height: 1.6;
   min-height: 100vh;
+  /* Evita que el texto desborde los paneles (KORAD es una fuente ancha) */
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Ajustes anti-desbordamiento ── */
+/* Los hijos de flex/grid nunca deben forzar el ancho del contenedor */
+main,
+main * {
+  min-width: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+li,
+td,
+th {
+  overflow-wrap: anywhere;
+}
+
+/* Las tarjetas y paneles recortan contenido largo en lugar de desbordar */
+.panel,
+.work-card {
+  overflow: hidden;
+}
+
+/* Títulos y acentos usan KORAD (la fuente entregada); el cuerpo usa sans legible */
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-sans);
+  letter-spacing: 0.02em;
 }
 
 /* ── Componentes de la nave ── */

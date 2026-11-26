@@ -13,5 +13,5 @@ export const NAV = [
   { href: '/autores', label: 'Autores' },
   { href: '/obras', label: 'Obras' },
   { href: '/noticias', label: 'Noticias' },
-  { href: '/mi-perfil', label: 'Mi perfil' },
+  { href: '/colaboracion', label: 'Colaboración' },
 ];
