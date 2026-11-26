@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import {
+  execSqlRaw,
   execSqlAsUser,
   execSqlReturningAsUser,
   queryRows,
@@ -18,7 +19,17 @@ beforeAll(() => {
 });
 
 afterAll(() => {
-  // Nothing to clean up — each call is a separate psql process
+  // Eliminar los datos de prueba (slugs terminados en -rls) para no contaminar
+  // la base local: Supabase remoto no los verá, pero `astro dev` sí.
+  execSqlRaw(`
+    delete from public.author_works
+    where author_id in (select id from public.authors where slug like '%-rls')
+       or work_id in (select id from public.works where slug like '%-rls');
+    delete from public.editorial_work
+    where work_id in (select id from public.works where slug like '%-rls');
+    delete from public.works where slug like '%-rls';
+    delete from public.authors where slug like '%-rls';
+  `);
 });
 
 describe('Local PostgreSQL — schema', () => {
@@ -104,7 +115,7 @@ describe('Local PostgreSQL — RLS: anonymous reads only published works', () =>
       returning id;
     `,
     );
-    publishedWorkId = workRows[0].id;
+    publishedWorkId = String(workRows[0].id);
 
     // Link author to work
     execSqlAsUser(
@@ -135,7 +146,7 @@ describe('Local PostgreSQL — RLS: anonymous reads only published works', () =>
       returning id;
     `,
     );
-    draftWorkId = draftRows[0].id;
+    draftWorkId = String(draftRows[0].id);
 
     execSqlAsUser(
       ADMIN_USER_ID,
@@ -192,7 +203,7 @@ describe('Local PostgreSQL — RLS: author CRUD own works', () => {
       returning id;
     `,
     );
-    authorId = authorRows[0].id;
+    authorId = String(authorRows[0].id);
 
     // Author inserts a draft work (is_published = false, created_by = self)
     const workRows = execSqlReturningAsUser(
@@ -213,7 +224,7 @@ describe('Local PostgreSQL — RLS: author CRUD own works', () => {
       returning id;
     `,
     );
-    authorWorkId = workRows[0].id;
+    authorWorkId = String(workRows[0].id);
 
     // Link author to work (idempotent)
     execSqlAsUser(
