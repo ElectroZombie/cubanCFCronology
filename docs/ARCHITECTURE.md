@@ -39,7 +39,7 @@ flowchart LR
     end
 
     subgraph Authors["Authors / editors"]
-        UI["/mi-perfil\nSupabase Auth forms"]
+        UI["/colaboracion\ncontribution guide"]
     end
 
     SB[("Supabase\nPostgres + Auth + RLS\nsingle content source")]
@@ -247,7 +247,7 @@ model.
 | `/obras/[slug]` | SSG (prerender) | Work detail |
 | `/cronologia` | SSG (prerender) | Timeline of published milestones |
 | `/noticias` | SSR (`prerender = false`) | Live news feed |
-| `/mi-perfil` | SSR | Authenticated editing |
+| `/colaboracion` | SSG | How to contribute (no auth) |
 | `/entrar`, `/salir` | SSR | Auth |
 | `/buscar` | SSG + island | Client-side search over a build-time index |
 | `/acerca`, `/fuentes`, `/licencia` | SSG | Editorial transparency |

@@ -112,7 +112,7 @@ reach for an **island** only when genuine interactivity is required.
 │   │   ├── obras/{index,[slug]}.astro
 │   │   ├── cronologia.astro
 │   │   ├── noticias.astro
-│   │   └── mi-perfil.astro
+│   │   ├── colaboracion.astro
 │   └── styles/global.css
 ├── astro.config.mjs
 ├── tsconfig.json
@@ -181,7 +181,7 @@ Rules:
   Cloudflare Deploy Hook, debounced. The last good deployment stays live if a build fails.
 - **`/noticias`**: SSR (`prerender = false`), Live Content Collections or server `fetch`,
   cached with `routeRules`. Mandatory fallback on API failure.
-- **`/mi-perfil`, `/entrar`, `/salir`**: SSR, authenticated.
+- **`/entrar`, `/salir`**: SSR, authenticated. `/colaboracion` is static guidance.
 
 ## 7. Database, auth and data access
 

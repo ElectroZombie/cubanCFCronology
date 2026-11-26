@@ -120,8 +120,8 @@ forms — there are **no Markdown/JSON content files in the repo**.
 1. **Register** at `/entrar`. You become `author` with a `users` row.
 2. **An admin creates an author record** (`authors`) and links your user account to it
    (`authors.owner_user_id`).
-3. **Draft content** through `/mi-perfil`: works (`works`) linked to your author record via
-   `author_works`. Drafts have `is_published = false`.
+3. **Propose content** through `/colaboracion` (or `/contacto`): works (`works`) linked to
+   your author record via `author_works`. Drafts have `is_published = false`.
 4. **Publish** — you (the author/owner) can toggle `is_published` on your own works. Admins
    can publish/unpublish any work and CRUD `authors`, `genres`, `editorials`.
 

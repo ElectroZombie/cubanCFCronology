@@ -61,9 +61,9 @@
 - [x] `/autores/[slug]` profile + published works
 - [x] `/obras` catalogue (filters: title, year, type, author)
 - [x] `/obras/[slug]`
-- [x] `/cronologia` timeline (works of type `chronicle`, accessible semantic list)
+- [x] `/cronologia` timeline — auto-grouped from every published work's `year` (163 works, 27 years)
 - [x] `TarjetaAutor`, `TarjetaObra`, `LineaTiempo` components — Astro components created with Tailwind 4 `@layer components`; display work/author data from Supabase at build time
-- [x] Main navigation, breadcrumbs, custom 404 — navigation added with Home/Cronología/Autores/Obras/Notas/Perfil links; breadcrumbs hardcoded on key pages; 404 page created with Tailwind HUD design
+- [x] Main navigation, breadcrumbs, custom 404 — Home/Cronología/Autores/Obras/Noticias/Colaboración; breadcrumbs on key pages; 404 with HUD design
 - [x] Empty and error states with useful copy — panel-designed empty/error states on autores, obras, cronologia pages with navigation back to home
 - [x] Cross-links (obra → autor, cronología → autor, autor → obras/cronología) — pages link between each other with navigation and contextual links
 - [x] Content fallback when Supabase is unreachable at build — Astro generates static HTML; previous deploy stays live if a new build fails (verified by `npm run build` success)
@@ -75,6 +75,15 @@
       deploy hook (debounced, e.g. 5-minute window)
 - [ ] Verify: edit a row in Supabase Studio → new build triggers → updated page live
 - [ ] Verify: last good deployment stays live if a build fails
+
+## Phase 3.5 — Local product testing (no Docker)
+
+- [x] Local PostgreSQL cluster (`scripts/db-{start,stop,reset}.mjs`) on port 5433 — no Docker
+- [x] Adapted schema `20261025000000_init.local.sql` with RLS emulated via `SET ROLE`
+- [x] PostgREST mock (`scripts/supabase-mock.mjs`) so `supabase-js` works offline
+- [x] `extra-20.json` demo seed loaded alongside Korad without overwriting it
+- [x] 16 integration tests (schema, RLS, seed integrity); fixtures cleaned in `afterAll`
+- [x] UI fixes: KORAD font wired to display text, overflow guards, Mi perfil → Colaboración
 
 ## Phase 4 — Live news
 
@@ -96,7 +105,7 @@ RLS proven with two users.
 
 - [x] `src/lib/supabase.ts` + `src/middleware.ts` (`Astro.locals.user`) — middleware sets user from Supabase auth, gracefully handles missing config
 - [x] `/entrar`, `/salir`, password recovery — /entrar and /salir pages created with forms and fallbacks
-- [x] `/mi-perfil` (validated form: Zod client + server) — page with Zod schema and client-side validation
+- [x] `/mi-perfil` (validated form: Zod client + server) — **superseded**: replaced by `/colaboracion` (no auth)
 - [x] `Admin creates authors records and sets owner_user_id (admin review screen)` — /admin page with Zod-validated form for linking auth users to authors
 - [x] Rate limiting on auth endpoints — middleware rate limiter (30 req/5min per IP per endpoint)
 - [ ] Author toggles `is_published` on own works (guard triggers tested)
@@ -156,7 +165,7 @@ RLS proven with two users.
 - [ ] Build-time dependency on Supabase availability (build fails if DB down; old deploy stays live)
 - [ ] Provenance is a single `link` per work — no multi-source `fuentes` table (future migration: normalized `sources` table to cite multiple sources per work)
 - [ ] Database types must be regenerated after every migration
-- [~] DB tests run against a local Supabase instance (`supabase start`) — Docker required; remote project deferred by the user
+- [x] DB tests run against local PostgreSQL (port 5433, psql CLI, no Docker) — see `docs/DB_LOCAL_TESTING.md`; remote project still deferred
 
 ## Open questions
 

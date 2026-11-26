@@ -450,7 +450,7 @@
 - Verify `/` loads correctly
 - Verify `/autores`, `/obras`, `/cronologia` load correctly
 - Verify `/noticias` loads with fallback
-- Verify `/mi-perfil` redirects when not logged in
+- Verify `/colaboracion` renders the contribution guide
 - Verify `/entrar`, `/salir` forms work
 - Test `is_published` toggle (if implemented)
 

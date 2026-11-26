@@ -20,6 +20,7 @@
     "db:start:local": "node scripts/db-start.mjs",
     "db:stop:local": "node scripts/db-stop.mjs",
     "db:reset:local": "node scripts/db-reset.mjs",
+    "mock:supabase": "node scripts/supabase-mock.mjs",
     "test": "vitest run",
     "test:db": "vitest run src/lib/__tests__/db-integration.test.ts",
     "test:watch": "vitest",

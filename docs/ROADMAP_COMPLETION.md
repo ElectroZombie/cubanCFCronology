@@ -134,7 +134,7 @@
    - `/obras/[slug]` loads correctly
    - `/cronologia` loads correctly
    - `/noticias` loads with fallback
-   - `/mi-perfil` redirects when not logged in
+   - `/colaboracion` renders the contribution guide
    - `/entrar`, `/salir` forms work
    - JSON-LD structured data renders correctly
 
