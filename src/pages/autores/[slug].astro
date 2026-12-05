@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getAuthors, getPublishedWorksByAuthor } from '../../lib/content';
 import { createPublicSupabaseClient } from '../../lib/supabase';
+import { formatDateEs } from '../../lib/format';
 import type { Author, Work } from '../../lib/zod-schemas';
 import { PUBLIC_SUPABASE_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
 
@@ -29,41 +30,119 @@ export async function getStaticPaths() {
 
 const { author, works } = Astro.props;
 
+const typeLabels: Record<string, string> = {
+  short_story: 'Cuento',
+  novel: 'Novela',
+  poetry: 'Poesía',
+  play: 'Teatro',
+  essay: 'Ensayo',
+  chronicle: 'Crónica',
+  anthology: 'Antología',
+  comic: 'Historieta',
+};
+
+const birth = formatDateEs(author.birthdate);
+const death = formatDateEs(author.deathdate);
+
 const authorJsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: author.fullname,
   alternateName: author.pseudonyme ?? undefined,
-  description: author.biography ?? undefined,
+  description: author.biography || undefined,
+  birthDate: author.birthdate ?? undefined,
+  deathDate: author.deathdate ?? undefined,
+  birthPlace: author.birthplace
+    ? { '@type': 'Place', name: author.birthplace }
+    : undefined,
   url: `https://cubancfcronology.com/autores/${author.slug}`,
-  sameAs: [],
 };
 ---
 
 <BaseLayout
   title={author.fullname}
-  description={`Obras de ${author.fullname} — CubanCFCronology`}
+  description={`Perfil y obras de ${author.fullname} — CubanCFCronology`}
 >
   <script type="application/ld+json" set:html={JSON.stringify(authorJsonLd)} />
-  <article class="space-y-8">
+  <article class="max-w-4xl space-y-8">
     <header class="border-b border-green-600/40 pb-6">
       <a href="/autores" class="font-mono text-sm text-green-400">
         ← Todos los autores
       </a>
       <h1 class="mt-4 font-mono text-3xl text-bone-50">{author.fullname}</h1>
       {author.pseudonyme && (
-        <p class="mt-2 text-lg text-green-400">{author.pseudonyme}</p>
-      )}
-      {author.biography && (
-        <p class="mt-5 max-w-3xl whitespace-pre-line text-bone-300">
-          {author.biography}
-        </p>
+        <p class="mt-2 text-lg text-green-400">«{author.pseudonyme}»</p>
       )}
     </header>
 
+    <section aria-labelledby="details-heading">
+      <h2 id="details-heading" class="section-title">
+        Datos del autor
+      </h2>
+      <dl class="panel grid grid-cols-1 gap-6 p-6 sm:grid-cols-2">
+        <div>
+          <dt class="font-mono text-xs uppercase text-bone-400">
+            Nombre completo
+          </dt>
+          <dd class="mt-1 text-bone-50">{author.fullname}</dd>
+        </div>
+        {author.pseudonyme && (
+          <div>
+            <dt class="font-mono text-xs uppercase text-bone-400">Seudónimo</dt>
+            <dd class="mt-1 text-bone-50">{author.pseudonyme}</dd>
+          </div>
+        )}
+        <div>
+          <dt class="font-mono text-xs uppercase text-bone-400">Nacimiento</dt>
+          <dd class="mt-1 text-bone-50">{birth ?? 'No consta en la fuente'}</dd>
+        </div>
+        <div>
+          <dt class="font-mono text-xs uppercase text-bone-400">
+            Lugar de nacimiento
+          </dt>
+          <dd class="mt-1 text-bone-50">
+            {author.birthplace ?? 'No consta en la fuente'}
+          </dd>
+        </div>
+        <div>
+          <dt class="font-mono text-xs uppercase text-bone-400">
+            Fallecimiento
+          </dt>
+          <dd class="mt-1 text-bone-50">
+            {death ?? 'Vivo / no consta en la fuente'}
+          </dd>
+        </div>
+        <div>
+          <dt class="font-mono text-xs uppercase text-bone-400">Edad</dt>
+          <dd class="mt-1 text-bone-50">
+            {author.age !== null
+              ? `${author.age} años${death ? ' al fallecer' : ''}`
+              : 'No consta en la fuente'}
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="bio-heading">
+      <h2 id="bio-heading" class="section-title">
+        Biografía
+      </h2>
+      {author.biography ? (
+        <p class="max-w-3xl whitespace-pre-line text-bone-300">
+          {author.biography}
+        </p>
+      ) : (
+        <p class="border-l-2 border-bone-400 px-4 py-3 text-bone-300">
+          Biografía pendiente de verificación. Si puedes aportar una fuente
+          fiable, escríbenos desde la página de <a href="/contacto">contacto</a>
+          .
+        </p>
+      )}
+    </section>
+
     <section aria-labelledby="works-heading">
       <h2 id="works-heading" class="section-title">
-        Obras publicadas
+        Obras publicadas ({works.length})
       </h2>
       {works.length === 0 ? (
         <p class="border-l-2 border-bone-400 px-4 py-3 text-bone-300">
@@ -73,14 +152,29 @@ const authorJsonLd = {
         <ul class="divide-y divide-green-600/25">
           {works.map((work) => (
             <li class="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between">
-              <span class="font-mono text-bone-50">{work.title}</span>
-              <span class="text-sm text-bone-400">
-                {work.year} · {work.type}
+              <a
+                href={`/obras/${work.slug}`}
+                class="flex-1 font-mono text-lg text-bone-50 underline-offset-4 hover:text-green-400"
+              >
+                {work.title}
+              </a>
+              <span class="shrink-0 text-sm text-bone-400">
+                {work.year} · {typeLabels[work.type] ?? work.type}
+                {work.cant_pages ? ` · ${work.cant_pages} págs.` : ''}
               </span>
             </li>
           ))}
         </ul>
       )}
     </section>
+
+    <nav aria-label="Navegación relacionada" class="flex flex-wrap gap-4">
+      <a href="/obras" class="btn-ship">
+        Ver todas las obras
+      </a>
+      <a href="/cronologia" class="btn-ship">
+        Ver cronología
+      </a>
+    </nav>
   </article>
 </BaseLayout>

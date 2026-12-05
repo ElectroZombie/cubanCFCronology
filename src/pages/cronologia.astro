@@ -96,7 +96,7 @@ const workTypeLabels: Record<string, string> = {
               {worksByYear.get(year)!.map((work) => (
                 <li class="work-card mb-0 p-4">
                   <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-                    <h3 class="font-mono text-lg text-bone-50">
+                    <h3 class="flex-1 font-mono text-lg text-bone-50">
                       <a href={`/obras/${work.slug}`}>{work.title}</a>
                     </h3>
                     <span class="shrink-0 font-mono text-xs text-bone-400">

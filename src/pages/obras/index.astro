@@ -152,7 +152,7 @@ const workTypes = [...new Set(works.map(({ type }) => type))].sort();
               data-authors={work.authors.map(({ id }) => id).join(' ')}
             >
               <article class="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
-                <div>
+                <div class="flex-1">
                   <h2 class="font-mono text-lg text-bone-50">
                     <a href={`/obras/${work.slug}`}>{work.title}</a>
                   </h2>
