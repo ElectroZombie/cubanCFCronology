@@ -1,5 +1,10 @@
 import type { createPublicSupabaseClient } from './supabase';
-import { AuthorSchema, WorkSchema, type Author } from './zod-schemas';
+import {
+  AuthorSchema,
+  EditorialSchema,
+  WorkSchema,
+  type Author,
+} from './zod-schemas';
 
 type SupabaseClient = ReturnType<typeof createPublicSupabaseClient>;
 
@@ -28,6 +33,16 @@ export async function getAuthorBySlug(client: SupabaseClient, slug: string) {
   throwOnQueryError(error);
 
   return data === null ? null : AuthorSchema.parse(data);
+}
+
+export async function getEditorials(client: SupabaseClient) {
+  const { data, error } = await client
+    .from('editorials')
+    .select('*')
+    .order('name');
+  throwOnQueryError(error);
+
+  return EditorialSchema.array().parse(data);
 }
 
 export async function getPublishedWorks(client: SupabaseClient) {
