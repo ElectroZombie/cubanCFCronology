@@ -7,6 +7,8 @@ export const AuthorSchema = z.object({
   pseudonyme: z.string().nullable(),
   age: z.number().int().min(0).max(150).nullable(),
   birthdate: z.string().nullable(),
+  birthplace: z.string().nullable(),
+  deathdate: z.string().nullable(),
   biography: z.string(),
   slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/),
   created_at: z.string(),

@@ -10,6 +10,8 @@ describe('AuthorSchema', () => {
       pseudonyme: 'Ángel',
       age: 75,
       birthdate: '1951-03-15',
+      birthplace: null,
+      deathdate: null,
       biography: 'Escritor cubano de ciencia ficción.',
       slug: 'angel-arango',
       created_at: '2026-01-01T00:00:00Z',

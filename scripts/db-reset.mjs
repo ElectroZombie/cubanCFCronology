@@ -37,6 +37,13 @@ execSync(
   { encoding: 'utf8', stdio: 'inherit' },
 );
 
+// Apply author detail migration (birthplace/deathdate)
+console.log('Applying migration 20261126000000_author_details.sql...');
+execSync(
+  `psql ${psqlArgs(PG_DATABASE).join(' ')} -v ON_ERROR_STOP=1 -f supabase/migrations/20261126000000_author_details.sql`,
+  { encoding: 'utf8', stdio: 'inherit' },
+);
+
 // Apply deploy hook migration (pg_net is a Supabase extension, not available
 // in local PostgreSQL — skipped locally, applied remotely via supabase db push)
 console.log('Applying migration 20261115000000_deploy_hook.sql (pg_net skipped locally)...');

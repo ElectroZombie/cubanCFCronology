@@ -71,7 +71,7 @@ on conflict (id) do nothing;
   // Insert authors
   for (const a of seed.authors ?? []) {
     sql += `
-insert into public.authors (id, owner_user_id, fullname, pseudonyme, age, birthdate, biography, slug)
+insert into public.authors (id, owner_user_id, fullname, pseudonyme, age, birthdate, birthplace, deathdate, biography, slug)
 values (
   ${sqlEscape(a.id)},
   NULL,
@@ -79,6 +79,8 @@ values (
   ${sqlEscape(a.pseudonyme)},
   ${sqlEscape(a.age)},
   ${sqlEscape(a.birthdate)},
+  ${sqlEscape(a.birthplace)},
+  ${sqlEscape(a.deathdate)},
   ${sqlEscape(a.biography)},
   ${sqlEscape(a.slug)}
 )

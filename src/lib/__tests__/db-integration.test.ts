@@ -16,6 +16,7 @@ const READER_USER_ID = '33333333-3333-3333-3333-333333333333';
 beforeAll(() => {
   // Asegurar que el esquema esté aplicado
   runSqlFile('supabase/migrations/20261025000000_init.local.sql');
+  runSqlFile('supabase/migrations/20261126000000_author_details.sql');
 });
 
 afterAll(() => {
