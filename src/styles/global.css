@@ -6,6 +6,10 @@
   font-weight: normal;
   font-style: normal;
   font-display: swap;
+  /* KORAD solo incluye mayúsculas, dígitos y puntuación básica.
+     Se acota el rango para que el navegador use la tipografía de sistema
+     en minúsculas y acentos (á é í ó ú ñ ¿ ¡) sin mezclar glifos. */
+  unicode-range: U+0021-002F, U+0030-0039, U+003A-003F, U+0041-005A;
 }
 
 @theme {
@@ -34,9 +38,12 @@
   --font-mono:
     ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono',
     monospace;
+  /* Texto corrente: sans del sistema (KORAD no tiene minúsculas ni acentos) */
   --font-sans:
-    'KORAD', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    'Segoe UI', Roboto, sans-serif;
+    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, sans-serif;
+  /* Rótulos y titulares: la tipografía entregada (KORAD) */
+  --font-display: 'KORAD', ui-sans-serif, system-ui, -apple-system, sans-serif;
 
   /* ── Bordes rectos (sin rounded) ── */
   --radius-sm: 0;
@@ -84,21 +91,27 @@ p,
 li,
 td,
 th {
-  overflow-wrap: anywhere;
+  /* Rompe palabras largas solo cuando no caben (no parte el texto normal) */
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
-/* Las tarjetas y paneles recortan contenido largo en lugar de desbordar */
+/* Los paneles crecen con su contenido; nunca recortan texto */
 .panel,
 .work-card {
-  overflow: hidden;
+  overflow-wrap: break-word;
 }
 
-/* Títulos y acentos usan KORAD (la fuente entregada); el cuerpo usa sans legible */
+/* Títulos y rótulos usan KORAD (la fuente entregada). Al ser una tipografía
+   de mayúsculas, se transforman a mayúsculas para que todos los glifos
+   existan y el texto se lea siempre de izquierda a derecha. */
 h1,
 h2,
 h3,
-.font-display {
-  font-family: var(--font-sans);
+.font-display,
+.uppercase {
+  font-family: var(--font-display);
+  text-transform: uppercase;
   letter-spacing: 0.02em;
 }
 
