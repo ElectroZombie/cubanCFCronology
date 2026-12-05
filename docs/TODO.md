@@ -57,6 +57,7 @@
 **Exit criterion:** a visitor navigates autor → obra → cronología sobre HTML estático.
 
 - [x] Build-time fetch in Astro page frontmatter calling `src/lib/content.ts` (configured builds fetch; no credentials shows setup state)
+- [x] Home page reads counters and the three most recent published works from Supabase (no placeholder data)
 - [x] `/autores` list of public author profiles
 - [x] `/autores/[slug]` profile + published works
 - [x] `/obras` catalogue (filters: title, year, type, author)
