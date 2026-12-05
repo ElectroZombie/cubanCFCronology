@@ -4,11 +4,16 @@ import { createServer } from 'node:http';
 /**
  * supabase-mock.mjs — Mock de la API REST de Supabase para desarrollo local.
  *
- * Sirve los endpoints /rest/v1/{table} traduciendo consultas a SQL contra
- * PostgreSQL local. Permite ejecutar `astro dev` sin Docker ni Supabase remoto.
+ * Sirve los endpoints /rest/v1/{table} traduciendo consultas PostgREST a SQL
+ * contra PostgreSQL local. Permite ejecutar `astro dev` sin Docker ni Supabase
+ * remoto.
  *
- * Endpoints soportados (solo lectura, como usa createPublicSupabaseClient):
- *   GET /rest/v1/{table}?select=...&eq=col=val&order=col.asc&limit=N
+ * Formato de consulta soportado (el que genera supabase-js):
+ *   GET /rest/v1/works?select=*&is_published=eq.true&order=year.asc&limit=10
+ *   GET /rest/v1/works?id=in.(uuid1,uuid2)
+ *
+ * Operadores: eq, neq, gt, gte, lt, lte, is, in, like, ilike.
+ * Solo lectura: no hay POST/PATCH/DELETE ni selects embebidos.
  *
  * Variables de entorno:
  *   PG_HOST     — socket directory (default: /tmp/opencode/pg_socket)
@@ -38,55 +43,95 @@ const ALLOWED_TABLES = [
   'editorial_work',
 ];
 
+// Parámetros que no son filtros de columna
+const RESERVED_PARAMS = new Set(['select', 'order', 'limit', 'offset']);
+
+const COLUMN_RE = /^[a-z_][a-z0-9_]*$/;
+
 /**
- * Escapa un valor para usarlo como literal SQL entre comillas simples.
+ * Convierte un valor PostgREST en un literal SQL.
  */
-function sqlLiteral(value) {
-  const s = String(value).replace(/'/g, "''");
-  return `'${s}'`;
+function sqlValue(raw) {
+  const value = raw.trim();
+  if (value === 'null') return 'NULL';
+  if (value === 'true' || value === 'false') return value.toUpperCase();
+  if (/^-?\d+(\.\d+)?$/.test(value)) return value;
+  // PostgREST entrecomilla los valores con caracteres reservados: "a,b"
+  const unquoted =
+    value.startsWith('"') && value.endsWith('"')
+      ? value.slice(1, -1).replace(/\\"/g, '"')
+      : value;
+  return `'${unquoted.replace(/'/g, "''")}'`;
 }
 
 /**
- * Ejecuta una consulta SQL contra PostgreSQL local y devuelve filas como array.
- * Usa psql vía stdin (no requiere paquete `pg`).
+ * Divide una lista `in.(a,b,c)` respetando comillas dobles anidadas.
  */
-function querySql(sql) {
-  const wrapped = `
-select json_agg(to_jsonb(t)) as rows
-from (${sql.trim().replace(/;+$/, '')}) as t;
-`;
-  const output = execSync(
-    `psql -h ${PG_HOST} -p ${PG_PORT} -U ${PG_USER} -d ${PG_DATABASE} -v ON_ERROR_STOP=1 -t -A`,
-    { input: wrapped, encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 },
-  ).trim();
-
-  if (!output || output === 'null') return [];
-  return JSON.parse(output);
+function splitList(body) {
+  const items = [];
+  let current = '';
+  let quoted = false;
+  for (let i = 0; i < body.length; i += 1) {
+    const char = body[i];
+    if (char === '"' && body[i - 1] !== '\\') {
+      quoted = !quoted;
+      current += char;
+    } else if (char === ',' && !quoted) {
+      items.push(current);
+      current = '';
+    } else {
+      current += char;
+    }
+  }
+  if (current !== '') items.push(current);
+  return items;
 }
 
 /**
- * Ejecuta SQL como un usuario específico (para RLS).
+ * Traduce un filtro PostgREST (`op.valor`) a una condición SQL.
  */
-function querySqlAsUser(userId, sql) {
-  const wrapped = `
-BEGIN;
-SET ROLE authenticated;
-SET app.current_user_id = '${userId}';
-select json_agg(to_jsonb(t)) as rows
-from (${sql.trim().replace(/;+$/, '')}) as t;
-COMMIT;
-`;
-  const output = execSync(
-    `psql -h ${PG_HOST} -p ${PG_PORT} -U ${PG_USER} -d ${PG_DATABASE} -v ON_ERROR_STOP=1 -t -A`,
-    { input: wrapped, encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 },
-  ).trim();
+function toCondition(column, operator, raw) {
+  if (!COLUMN_RE.test(column)) {
+    throw new Error(`Invalid column: ${column}`);
+  }
 
-  if (!output || output === 'null') return [];
-  return JSON.parse(output);
+  switch (operator) {
+    case 'eq':
+      return `${column} = ${sqlValue(raw)}`;
+    case 'neq':
+      return `${column} <> ${sqlValue(raw)}`;
+    case 'gt':
+      return `${column} > ${sqlValue(raw)}`;
+    case 'gte':
+      return `${column} >= ${sqlValue(raw)}`;
+    case 'lt':
+      return `${column} < ${sqlValue(raw)}`;
+    case 'lte':
+      return `${column} <= ${sqlValue(raw)}`;
+    case 'is': {
+      const value = raw.toLowerCase();
+      if (value === 'null') return `${column} IS NULL`;
+      if (value === 'true') return `${column} IS TRUE`;
+      if (value === 'false') return `${column} IS FALSE`;
+      throw new Error(`Unsupported is filter: ${raw}`);
+    }
+    case 'in': {
+      const body = raw.replace(/^\(/, '').replace(/\)$/, '');
+      if (body.trim() === '') return 'FALSE';
+      const items = splitList(body).map(sqlValue);
+      return `${column} IN (${items.join(', ')})`;
+    }
+    case 'like':
+      return `${column} LIKE ${sqlValue(raw.replaceAll('*', '%'))}`;
+    case 'ilike':
+      return `${column} ILIKE ${sqlValue(raw.replaceAll('*', '%'))}`;
+    default:
+      throw new Error(`Unsupported operator: ${operator}`);
+  }
 }
 
 /**
- * Parsea la query string de una URL en un objeto con arrays para valores repetidos.
+ * Parsea la query string en un objeto con arrays para valores repetidos.
  */
 function parseQuery(url) {
   const [, queryString = ''] = url.split('?');
@@ -103,41 +148,98 @@ function parseQuery(url) {
 }
 
 /**
- * Construye una cláusula WHERE a partir de parámetros eq repetidos.
- * Ejemplo: eq=is_published=true&eq=slug=xxx → WHERE is_published = true AND slug = 'xxx'
+ * Construye la lista de columnas del SELECT y rechaza embeds.
  */
-function buildWhere(eqParams) {
-  if (!eqParams || eqParams.length === 0) return '';
-  const conditions = eqParams.map((eq) => {
-    const idx = eq.indexOf('=');
-    const col = eq.slice(0, idx);
-    const val = eq.slice(idx + 1);
-    if (val === 'true' || val === 'false') return `${col} = ${val}`;
-    return `${col} = ${sqlLiteral(val)}`;
-  });
-  return 'WHERE ' + conditions.join(' AND ');
+function buildSelect(rawSelect) {
+  if (!rawSelect || rawSelect === '*') return '*';
+  if (/[()]/.test(rawSelect)) {
+    throw new Error('Embedded selects are not supported by the mock');
+  }
+  const columns = rawSelect.split(',').map((column) => column.trim());
+  for (const column of columns) {
+    const name = column.includes(':') ? column.split(':').pop() : column;
+    if (!COLUMN_RE.test(name)) {
+      throw new Error(`Invalid select column: ${column}`);
+    }
+  }
+  return columns.join(', ');
 }
 
 /**
- * Construye una cláusula ORDER BY a partir de parámetros order repetidos.
+ * Construye la cláusula WHERE a partir de los filtros PostgREST.
+ * Ejemplo: is_published=eq.true&id=in.(a,b) → WHERE is_published = TRUE AND id IN ('a','b')
+ */
+function buildWhere(params) {
+  const conditions = [];
+  for (const [key, values] of Object.entries(params)) {
+    if (RESERVED_PARAMS.has(key)) continue;
+    for (const raw of values) {
+      const idx = raw.indexOf('.');
+      if (idx <= 0) {
+        throw new Error(`Unsupported filter: ${key}=${raw}`);
+      }
+      conditions.push(toCondition(key, raw.slice(0, idx), raw.slice(idx + 1)));
+    }
+  }
+  return conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+}
+
+/**
+ * Construye la cláusula ORDER BY. Acepta parámetros repetidos y listas por comas.
  * Ejemplo: order=year.asc&order=title.desc → ORDER BY year ASC, title DESC
  */
 function buildOrder(orderParams) {
-  if (!orderParams || orderParams.length === 0) return '';
-  const orders = orderParams.map((o) => {
-    const [col, dir = 'asc'] = o.split('.');
-    return `${col} ${dir.toUpperCase()}`;
-  });
-  return 'ORDER BY ' + orders.join(', ');
+  const orders = [];
+  for (const raw of orderParams) {
+    for (const item of raw.split(',')) {
+      const [column, direction = 'asc'] = item.split('.');
+      if (!COLUMN_RE.test(column)) {
+        throw new Error(`Invalid order column: ${column}`);
+      }
+      orders.push(
+        `${column} ${direction.toLowerCase() === 'desc' ? 'DESC' : 'ASC'}`,
+      );
+    }
+  }
+  return orders.length > 0 ? `ORDER BY ${orders.join(', ')}` : '';
 }
 
 /**
- * Manejador de peticiones HTTP.
+ * Ejecuta una consulta SQL contra PostgreSQL local y devuelve las filas.
+ * Usa psql vía stdin (no requiere el paquete `pg`).
+ */
+function querySql(sql, userId = '') {
+  const statements = [`select json_agg(to_jsonb(t)) as rows from (${sql}) as t;`];
+  let wrapped = statements.join('\n');
+
+  if (userId) {
+    const safeUser = userId.replace(/'/g, "''");
+    wrapped = `BEGIN;\nSET ROLE authenticated;\nSET app.current_user_id = '${safeUser}';\n${wrapped}\nCOMMIT;`;
+  }
+
+  const output = execSync(
+    `psql -h ${PG_HOST} -p ${PG_PORT} -U ${PG_USER} -d ${PG_DATABASE} -v ON_ERROR_STOP=1 -t -A`,
+    { input: wrapped, encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 },
+  ).trim();
+
+  if (!output || output === 'null') return [];
+  return JSON.parse(output);
+}
+
+/**
+ * Manejador de peticiones HTTP (solo lectura).
  */
 const server = createServer((req, res) => {
   const url = req.url || '/';
 
-  // Solo soportar /rest/v1/{table}
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { 'Content-Type': 'application/json' });
+    res.end(
+      JSON.stringify({ error: { message: 'Read-only mock', status: 405 } }),
+    );
+    return;
+  }
+
   const match = url.match(/^\/rest\/v1\/([a-z_]+)(\?.*)?$/);
   if (!match) {
     res.writeHead(404, { 'Content-Type': 'application/json' });
@@ -148,47 +250,43 @@ const server = createServer((req, res) => {
   const table = match[1];
   const params = parseQuery(url);
 
-  // Validar tabla permitida (prevención de inyección SQL por nombre de tabla)
   if (!ALLOWED_TABLES.includes(table)) {
     res.writeHead(400, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: { message: 'Invalid table', status: 400 } }));
     return;
   }
 
-  // Construir SELECT
-  const select = params.select && params.select[0] ? params.select[0] : '*';
-  const limit = params.limit && params.limit[0] ? parseInt(params.limit[0], 10) : null;
-  const eq = params.eq || [];
-  const order = params.order || [];
-
-  // Determinar usuario para RLS (header X-User-Id o variable de entorno)
   const userId = req.headers['x-user-id'] || MOCK_USER_ID || '';
 
   try {
-    let sql = `SELECT ${select} FROM public.${table}`;
-    const where = buildWhere(eq);
-    const orderBy = buildOrder(order);
+    const select = buildSelect(params.select?.[0]);
+    const where = buildWhere(params);
+    const orderBy = buildOrder(params.order ?? []);
+    const limit = params.limit?.[0] ? parseInt(params.limit[0], 10) : null;
+    const offset = params.offset?.[0] ? parseInt(params.offset[0], 10) : null;
+
+    let sql = `select ${select} from public.${table}`;
     if (where) sql += ` ${where}`;
     if (orderBy) sql += ` ${orderBy}`;
-    if (limit) sql += ` LIMIT ${limit}`;
-    sql += ';';
+    if (limit !== null && Number.isFinite(limit)) sql += ` limit ${limit}`;
+    if (offset !== null && Number.isFinite(offset)) {
+      sql += ` offset ${offset}`;
+    }
 
-    const rows = userId ? querySqlAsUser(userId, sql) : querySql(sql);
+    const rows = querySql(sql, String(userId));
 
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
       'Access-Control-Allow-Origin': '*',
       'Content-Range': `*/${rows.length}`,
     });
-    // PostgREST devuelve las filas como array JSON plano (el cliente supabase-js
-    // lo envuelve en {data, error}). No envolver aquí.
+    // PostgREST devuelve las filas como array JSON plano (supabase-js lo
+    // envuelve en {data, error}). No envolver aquí.
     res.end(JSON.stringify(rows));
   } catch (err) {
     console.error(`[supabase-mock] Error querying ${table}:`, err.message);
-    res.writeHead(500, { 'Content-Type': 'application/json' });
-    res.end(
-      JSON.stringify({ error: { message: err.message, status: 500 } }),
-    );
+    res.writeHead(400, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: { message: err.message, status: 400 } }));
   }
 });
 
