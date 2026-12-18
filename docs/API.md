@@ -77,6 +77,8 @@ curl https://cubancfcronology.com/api/authors.json
   "pseudonyme": null,
   "age": 41,
   "birthdate": "1984-03-12",
+  "birthplace": "La Habana, Cuba",
+  "deathdate": null,
   "biography": "Autora cubana de ciencia ficción…",
   "slug": "anna-kordan",
   "created_at": "2026-01-01T00:00:00Z",
@@ -86,6 +88,53 @@ curl https://cubancfcronology.com/api/authors.json
 
 `owner_user_id` is the auth account linked to the author, used only for
 authorisation. It is null for every author with no linked account.
+`birthplace` and `deathdate` are null when the source does not record them.
+
+---
+
+## `GET /api/timeline.json`
+
+Published works grouped by year, for the interactive chronology chart.
+
+```bash
+curl https://cubancfcronology.com/api/timeline.json
+```
+
+### Response shape
+
+```json
+{
+  "data": {
+    "timeline": [
+      {
+        "year": 1999,
+        "count": 2,
+        "types": { "short_story": 1, "novel": 1 },
+        "editorials": { "Editorial Éxito": 2 },
+        "works": [
+          {
+            "id": "0f3c…",
+            "title": "El rugir de los dragones",
+            "type": "novel",
+            "year": 1999,
+            "slug": "el-rugir-de-los-dragones"
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "totalWorks": 135,
+      "yearRange": { "min": 1999, "max": 2025 },
+      "typeDistribution": { "novel": 40, "short_story": 60 },
+      "editorialDistribution": { "Editorial Éxito": 25 }
+    }
+  }
+}
+```
+
+Years are sorted ascending. `editorials` maps editorial names to the number of
+that year's works published by each; works with no linked editorial are absent
+from the map.
 
 ---
 

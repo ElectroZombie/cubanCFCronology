@@ -5,10 +5,12 @@
 > validated content readers, and offline seed runner). The migration was applied to the remote
 > project (143 works seeded: 135 published + 8 drafts; 52 authors; 34 editorials; 16 RLS assertions
 > proven). npm dependencies are installed and lint/format checks pass. `npm run check`,
-> `npm run build` (201 pages), and `npm test` (50 tests) pass cleanly. Supabase local project
-> initialized via `supabase init`; remote project linked via Management API since Docker is unavailable.
-> Database types generated. **DB tests run against a local Supabase instance (`supabase start`).** RSS feed, public API,
-> /fuentes, /licencia, /contacto, node-cron keep-alive ping implemented.
+> `npm run build` (241 pages), and `npm test` (66 tests: 50 unit + 16 integration) pass cleanly.
+> Supabase local project initialized via `supabase init`; remote project linked via Management API
+> since Docker is unavailable. Database types generated. **DB tests run against a local
+> PostgreSQL cluster (port 5433) through the PostgREST mock — no Docker.** RSS feed, public API,
+> /fuentes, /licencia, /contacto, node-cron keep-alive ping implemented. Interactive chronology
+> (Chart.js via CDN), light/dark themes with persisted toggle, and live author search shipped.
 >
 > Legend: `- [ ]` todo · `- [x]` done · `- [~]` in progress · `⛔` blocked
 
@@ -146,18 +148,22 @@ RLS proven with two users.
 - [ ] Onboard first 3–5 real authors — not started (requires remote Supabase)
 - [x] `/contacto` — contact / corrections channel with categorized corrections, email, and verification process
 - [x] JSON-LD structured data — Organization/WebSite rendered correctly via set:html (fixed literal-leak bug)
-- [ ] Dark mode — not implemented yet (needs Tailwind dark-mode strategy)
+- [x] Light/dark themes — light is the default; `html.dark` restores the spaceship palette via CSS variable swap; header toggle persists to `localStorage` and follows `prefers-color-scheme`
 
 ---
 
 ## Backlog (not committed)
 
 - [x] Dataset export — /api/works.json and /api/authors.json built at build time (supports JSON consumption; CSV not yet implemented)
-- [x] Public read-only API — /api/works.json, /api/authors.json live (docs in docs/API.md)
+- [x] Public read-only API — /api/works.json, /api/authors.json, /api/timeline.json live (docs in docs/API.md)
 - [x] Full-text search (Pagefind) — pagefind installed, not yet wired to UI
-- [ ] Dark mode — not implemented (needs Tailwind 4 class strategy + toggle)
+- [x] Dark mode — shipped: light default + `html.dark` variable swap + persisted toggle (see docs/STYLES.md)
+- [x] Interactive chronology — TimelineChart (Chart.js v4 via CDN) on home and /cronologia; works-per-year bars with type-breakdown tooltips
+- [x] Author search — live client-side filter on /autores
 - [x] RSS feeds — /rss/works.xml with 50 most recent published works
 - [x] Geographic map of authors/events — leaflet installed, not yet wired to UI
+- [ ] Chart theme re-render — TimelineChart canvas keeps the colors it was drawn with; re-render (or CSS-driven redraw) on theme toggle
+- [ ] Bundle Chart.js locally — CDN load requires internet; vendor the bundle when the npm registry is reachable
 - [ ] English version — not started (requires i18n strategy)
 - [ ] In-house editorial panel if forms become insufficient — not started
 

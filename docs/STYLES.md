@@ -1,44 +1,92 @@
 # CubanCFCronology — Style Guide
 
-All visual styles for CubanCFCronology: color palette, typography, layout
-principles, component styling, and accessibility standards.
+All visual styles for CubanCFCronology: color palette, themes, typography,
+layout principles, component styling, and accessibility standards.
+
+## Themes (light primary, dark alternative)
+
+The site ships two themes controlled by a single mechanism: **CSS variable
+swap on `<html>`**.
+
+- **Light (default):** warm paper background, near-black ink text, dark-green
+  accents (AA contrast on cream).
+- **Dark (alternative):** the original "spaceship screen" palette — bright
+  screen green on deep space black.
+
+The header toggle (`#theme-toggle` in `BaseLayout.astro`) adds/removes the
+`dark` class on `<html>` and persists the choice in `localStorage` under the
+`theme` key. With no stored preference it follows `prefers-color-scheme`.
+
+Tailwind 4 utilities compile to `var(--color-*)` references, so redefining the
+palette variables under `html.dark` re-themes every component without touching
+markup:
+
+```css
+@theme {
+  /* light values (defaults) */
+  --color-bone-50: #1c1c18; /* ink text */
+  --color-space-900: #fdfbf5; /* paper background */
+  --color-green-500: #15803d; /* dark-green accent */
+}
+
+html.dark {
+  /* original dark palette restored */
+  --color-bone-50: #fdfbf7; /* cream text */
+  --color-space-900: #050504; /* deep space background */
+  --color-green-500: #4ade80; /* screen green accent */
+}
+```
+
+Naming note: `bone-*` tokens are consumed as **text** colors and `space-*`
+tokens as **backgrounds** throughout the markup; each theme maps them to the
+appropriate lightness for its surface.
 
 ## Color palette
 
-### Primary colors (screen green + bone)
+### Light theme (default)
 
-| Name              | Hex     | Usage                           |
-| ----------------- | ------- | ------------------------------- |
-| --color-bone-50   | #fdfbf7 | Light backgrounds, text on dark |
-| --color-bone-100  | #f7f3e8 | Secondary backgrounds           |
-| --color-bone-200  | #efe9d2 | Tertiary backgrounds            |
-| --color-bone-300  | #e7dfc4 | Muted text, borders             |
-| --color-bone-400  | #d6cd9c | Low-contrast text               |
-| --color-green-400 | #86efac | Highlights, accents             |
-| --color-green-500 | #4ade80 | Primary actions, links          |
-| --color-green-600 | #16a34a | Darker green actions            |
-| --color-green-700 | #15803d | Darkest green, hover states     |
+| Name              | Hex     | Usage                          |
+| ----------------- | ------- | ------------------------------ |
+| --color-bone-50   | #1c1c18 | Primary text (ink)             |
+| --color-bone-100  | #2a2a24 | Strong secondary text          |
+| --color-bone-200  | #e8e2d0 | Hover surfaces                 |
+| --color-bone-300  | #4a4a40 | Muted text                     |
+| --color-bone-400  | #6b6b5e | Low-emphasis text              |
+| --color-green-400 | #15803d | Links, highlights              |
+| --color-green-500 | #15803d | Primary actions, focus, accents|
+| --color-green-600 | #166534 | Borders, dividers              |
+| --color-green-700 | #14532d | Deepest green                  |
+| --color-space-900 | #fdfbf5 | Page background (warm paper)   |
+| --color-space-800 | #f6f1e3 | Panels, cards                  |
 
-### Deep space (backgrounds)
+### Dark theme (`html.dark`)
 
-| Name              | Hex     | Usage                |
-| ----------------- | ------- | -------------------- |
-| --color-space-900 | #050504 | Primary background   |
-| --color-space-800 | #0a0a08 | Secondary background |
-| --color-space-700 | #111110 | Panels, cards        |
-| --color-space-600 | #1a1a17 | Elevated surfaces    |
+| Name              | Hex     | Usage                          |
+| ----------------- | ------- | ------------------------------ |
+| --color-bone-50   | #fdfbf7 | Primary text (cream)           |
+| --color-bone-100  | #f7f3e8 | Strong secondary text          |
+| --color-bone-200  | #efe9d2 | Hover surfaces                 |
+| --color-bone-300  | #e7dfc4 | Muted text                     |
+| --color-bone-400  | #d6cd9c | Low-emphasis text              |
+| --color-green-400 | #86efac | Links, highlights              |
+| --color-green-500 | #4ade80 | Primary actions, focus, accents|
+| --color-green-600 | #16a34a | Borders, dividers              |
+| --color-green-700 | #15803d | Deepest green                  |
+| --color-space-900 | #050504 | Page background (deep space)   |
+| --color-space-800 | #0a0a08 | Panels, cards                  |
 
 ### Panel borders
 
-| Name                 | Hex     | Usage         |
-| -------------------- | ------- | ------------- |
-| --color-panel-border | #16a34a | Panel borders |
+| Name                 | Light   | Dark    | Usage         |
+| -------------------- | ------- | ------- | ------------- |
+| --color-panel-border | #15803d | #16a34a | Panel borders |
 
 ### Shadows
 
-| Name          | Value    | Usage             |
-| ------------- | -------- | ----------------- |
-| --shadow-glow | 0 0 12px | Green glow shadow |
+| Name                 | Usage                          |
+| -------------------- | ------------------------------ |
+| --shadow-glow        | Green glow shadow (tinted per theme) |
+| --shadow-glow-strong | Stronger glow for hover states |
 
 ### Border radius
 
@@ -74,6 +122,27 @@ uses the system sans so that no word is split across two typefaces.
 - UI components: var(--font-mono) — monospace for buttons, badges, timestamps
 - Headings: var(--font-display) — KORAD, uppercase, large sizes
 - Small text: var(--font-mono) — text-xs, uppercase, tracking-widest
+
+### Base font size
+
+`html { font-size: 1.3125rem }` raises the root size 25% above the 16px
+browser default (≈21px), so all rem-based Tailwind sizes scale up together.
+Body line-height is 1.6.
+
+## Data visualization (TimelineChart)
+
+`src/components/TimelineChart.astro` renders the interactive chronology with
+**Chart.js v4 loaded from jsDelivr CDN** (no npm dependency; the registry is
+unavailable in this environment). Guidelines:
+
+- Bar chart of published works per year on a time scale (`unit: 'year'`).
+- All chart colors reference the theme CSS variables
+  (`var(--color-green-500)`, `var(--color-bone-200)`, …), so the chart picks
+  up the active theme at render time.
+- Tooltips show the year, the work count and the per-type breakdown.
+- Known limitation: the canvas is rasterized once, so toggling the theme after
+  load does not recolor an already-drawn chart (page reload or re-render is
+  required). Tracked in `docs/TODO.md`.
 
 ## Layout
 

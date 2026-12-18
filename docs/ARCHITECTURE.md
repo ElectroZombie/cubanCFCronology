@@ -168,6 +168,27 @@ Three reasons (full rationale in earlier version of this doc, kept valid):
 **Hard rules:** no ORM in `src/`; the app uses only the anon key and RLS; service-role access
 is restricted to offline scripts such as `scripts/seed.mjs`.
 
+### ADR-011 — Interactive chronology via Chart.js CDN; themes via CSS variable swap
+**Status:** accepted · **Date:** 2026-12-18
+
+The chronology visualization (`src/components/TimelineChart.astro`, embedded on `/` and
+`/cronologia`) uses **Chart.js v4 loaded from the jsDelivr CDN** inside an `is:inline`
+script. The npm registry is unreachable from the development environment, so a bundled
+install was not possible; the CDN keeps the page dependency-free until the registry
+returns (then vendor the package — tracked in `TODO.md`). 163 data points is trivial for
+canvas rendering, and no SSR/framework island is needed.
+
+Theming uses a **single mechanism: swapping the `@theme` color variables**. Light is the
+default (`@theme` values); `html.dark` redefines the same `--color-*` variables with the
+original spaceship palette. Because Tailwind 4 utilities compile to `var(--color-*)`
+references, every component and utility re-themes automatically — no duplicated class
+lists, no `dark:` variants scattered across 20+ pages. The toggle lives in `BaseLayout.astro`
+(`localStorage` + `prefers-color-scheme`).
+
+Consequences accepted: the chart canvas is rasterized once (theme toggles do not recolor
+an already-drawn chart until re-render), and first paint of the chart needs internet
+access to the CDN.
+
 ## 4. Data model
 
 The canonical definition is `supabase/migrations/20261025000000_init.sql`. Tables:
@@ -240,16 +261,17 @@ model.
 
 | Route | Mode | Content |
 | --- | --- | --- |
-| `/` | SSG (prerender) | Highlights, latest news (deferred island), entry points |
-| `/autores` | SSG (prerender) | List of published authors |
+| `/` | SSG (prerender) | Counters, entry points, recent works, interactive timeline (Chart.js) |
+| `/autores` | SSG (prerender) | List of published authors + live client-side search |
 | `/autores/[slug]` | SSG (prerender) | Author profile + works |
 | `/obras` | SSG (prerender) | Published works catalogue |
 | `/obras/[slug]` | SSG (prerender) | Work detail |
-| `/cronologia` | SSG (prerender) | Timeline of published milestones |
+| `/cronologia` | SSG (prerender) | Interactive timeline chart + year-grouped work list |
 | `/noticias` | SSR (`prerender = false`) | Live news feed |
 | `/colaboracion` | SSG | How to contribute (no auth) |
 | `/entrar`, `/salir` | SSR | Auth |
-| `/buscar` | SSG + island | Client-side search over a build-time index |
+| `/api/works.json`, `/api/authors.json`, `/api/timeline.json` | SSG (build-time JSON) | Public read-only API |
+| `/rss/works.xml` | SSG | RSS feed of recent works |
 | `/acerca`, `/fuentes`, `/licencia` | SSG | Editorial transparency |
 
 Historical stages (pioneers/1960s, 1980s, 1990s, 2000s onward) are a presentation constant;

@@ -16,13 +16,15 @@ and a news feed.
 - Audience: readers, researchers, authors and editors in Cuba and its diaspora.
 - Product language: **Spanish (Cuba)**. User-facing copy is never written in English.
   (Internal docs, code, comments and commit messages are in English.)
-- Repository state: frontend and initial Supabase data layer scaffolded. `src/lib/` contains
+- Repository state: frontend and Supabase data layer fully live. `src/lib/` contains
   public/SSR clients, Zod response schemas and validated author/work readers; `scripts/seed.mjs`
-  imports the Korad snapshot using an offline-only service-role key. Public author, work, and
-  chronology routes are scaffolded. Supabase project creation is deferred; generated database
-  types and CLI setup remain pending. npm dependencies are installed, but Astro check/build are
-  blocked by an incomplete nested Wrangler package; project package-manager guidance still says
-  pnpm while the local npm install generated `package-lock.json`.
+  imports the Korad snapshot using an offline-only service-role key, and `scripts/seed-local.mjs`
+  loads the Korad + extra-20 seeds into the local cluster. Public author, work and chronology
+  routes are prerendered from Supabase; the home page and `/cronologia` embed an interactive
+  Chart.js timeline (loaded via CDN). Light theme is the default with a persisted dark-mode
+  toggle. Local testing runs against a Docker-free PostgreSQL cluster (port 5433) behind a
+  PostgREST mock (`scripts/supabase-mock.mjs`). `npm run check`, `npm run build` (241 pages)
+  and `npm test` (66 tests) pass cleanly. Package manager is npm.
 - **All editorial content lives in Supabase** (authors, works) — not in Git files. The
   database is the single source of truth; the Astro frontend reads it at build time and
   prerenders content pages.
@@ -92,12 +94,16 @@ reach for an **island** only when genuine interactivity is required.
 │   └── migrations/
 │       └── 20261025000000_init.sql   ← source of truth for the DB schema
 ├── scripts/
-│   └── seed.mjs           ← offline-only seed import; service-role key must not reach runtime
+│   ├── seed.mjs              ← offline-only seed import; service-role key must not reach runtime
+│   ├── seed-local.mjs        ← loads Korad + extra-20 seeds into the local cluster
+│   ├── supabase-mock.mjs     ← PostgREST mock so supabase-js works offline
+│   └── db-{start,stop,reset}.mjs ← local PostgreSQL cluster lifecycle (no Docker)
 ├── src/
 │   ├── components/
 │   │   ├── TarjetaAutor.astro
 │   │   ├── TarjetaObra.astro
 │   │   ├── LineaTiempo.astro
+│   │   ├── TimelineChart.astro  ← interactive chronology (Chart.js v4 via CDN)
 │   │   └── ListaNoticias.astro
 │   ├── lib/
 │   │   ├── database.types.ts   ← generated from Supabase schema; never hand-edited
@@ -234,16 +240,19 @@ npm run check                 # astro check: types + references
 npm run lint
 npm run format
 
-npm run db:start              # local Supabase stack (Docker) — used for DB tests
-npm run db:reset              # replay migrations locally
+npm run db:start:local        # local PostgreSQL cluster, port 5433 (no Docker)
+npm run db:reset:local        # recreate cubancf_test and replay migrations
+node scripts/supabase-mock.mjs  # PostgREST mock on http://localhost:54321
+npm run db:seed:local         # load Korad + extra-20 seeds into the cluster
+npm run db:stop:local         # stop the cluster
 npm run db:push               # push migrations to the linked remote project
 npm run db:types              # regenerate src/lib/database.types.ts
-npm run test                  # Vitest — DB tests run against local Supabase instance
+npm run test                  # Vitest — DB tests run against the local cluster
 ```
 
-Vitest is configured for `src/lib/` tests; DB tests run against a local
-Supabase instance (`npm run db:start`). Playwright for critical routes is
-planned.
+Vitest is configured for `src/lib/` tests; DB tests run against the local
+PostgreSQL cluster via the scripts above (see `docs/DB_LOCAL_TESTING.md`).
+Playwright for critical routes is planned.
 
 ## 10. Code conventions
 
