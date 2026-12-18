@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import TimelineChart from '../components/TimelineChart.astro';
 import { getPublishedWorksWithAuthors } from '../lib/content';
 import { createPublicSupabaseClient } from '../lib/supabase';
 import { PUBLIC_SUPABASE_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
@@ -27,6 +28,34 @@ const workTypeLabels: Record<string, string> = {
   chronicle: 'Crónica',
   anthology: 'Antología',
   comic: 'Historieta',
+};
+
+// Datos para el gráfico interactivo: obras por año.
+const timelineData = {
+  timeline: years.map((year) => ({
+    year,
+    count: (worksByYear.get(year) ?? []).length,
+    types: (worksByYear.get(year) ?? []).reduce<Record<string, number>>(
+      (acc, w) => ({ ...acc, [w.type]: (acc[w.type] ?? 0) + 1 }),
+      {},
+    ),
+    works: (worksByYear.get(year) ?? []).map((w) => ({
+      id: w.id,
+      title: w.title,
+      type: w.type,
+      year: w.year,
+      slug: w.slug,
+    })),
+  })),
+  summary: {
+    totalWorks: works.length,
+    yearRange:
+      years.length > 0
+        ? { min: Math.min(...years), max: Math.max(...years) }
+        : { min: null, max: null },
+    typeDistribution: {},
+    editorialDistribution: {},
+  },
 };
 ---
 
@@ -62,6 +91,19 @@ const workTypeLabels: Record<string, string> = {
         años.
       </p>
     </header>
+
+    <!-- Gráfico interactivo de la cronología -->
+    <section class="panel p-6">
+      <div class="hud-corner-tl"></div>
+      <div class="hud-corner-tr"></div>
+      <div class="hud-corner-bl"></div>
+      <div class="hud-corner-br"></div>
+      <div class="hud-line"></div>
+
+      <h2 class="section-title mb-4">Visualización interactiva</h2>
+
+      <TimelineChart {timelineData} height={400} />
+    </section>
 
     {!supabaseConfigured ? (
       <section class="panel p-8 border-green-600/30">

@@ -44,6 +44,18 @@ const authors = supabaseConfigured
       </p>
     </header>
 
+    <!-- Buscador de autores -->
+    <section class="panel p-4 mb-6 border-green-600/30">
+      <div class="flex flex-wrap gap-2">
+        <input
+          type="text"
+          id="author-search"
+          placeholder="Buscar autor..."
+          class="flex-1 rounded border border-green-400/30 px-3 py-2 text-sm text-bone-400 focus:outline-none focus:border-green-400 transition-colors"
+        />
+      </div>
+    </section>
+
     {!supabaseConfigured ? (
       <section class="panel p-8 border-green-600/30">
         <h2 class="font-mono text-xl text-bone-50 mb-4">Conexión pendiente</h2>
@@ -75,15 +87,10 @@ const authors = supabaseConfigured
           const birth = formatDateEs(author.birthdate);
           const death = formatDateEs(author.deathdate);
           return (
-            <div class="panel p-6 flex flex-col gap-4">
+            <div class="panel author-card p-6 flex flex-col gap-4">
               <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
                 <h2 class="font-mono text-xl text-bone-50">
-                  <a
-                    href={`/autores/${author.slug}`}
-                    class="transition-colors hover:text-green-500"
-                  >
-                    {author.fullname}
-                  </a>
+                  {author.fullname}
                 </h2>
                 {author.pseudonyme && (
                   <p class="text-sm text-green-400">{author.pseudonyme}</p>
@@ -130,4 +137,21 @@ const authors = supabaseConfigured
       </section>
     )}
   </section>
+
+  <script is:inline>
+    document.addEventListener('DOMContentLoaded', function () {
+      var searchInput = document.getElementById('author-search');
+      var authorCards = document.querySelectorAll('.author-card');
+      if (!searchInput) return;
+      searchInput.addEventListener('input', function () {
+        var term = this.value.trim().toLowerCase();
+        authorCards.forEach(function (card) {
+          var heading = card.querySelector('h2');
+          var name = heading ? heading.textContent.toLowerCase() : '';
+          card.style.display =
+            term === '' || name.indexOf(term) !== -1 ? '' : 'none';
+        });
+      });
+    });
+  </script>
 </BaseLayout>

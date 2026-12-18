@@ -1,10 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE, NAV } from '../config/site';
+import TimelineChart from '../components/TimelineChart.astro';
 import {
   getAuthors,
   getEditorials,
   getPublishedWorksWithAuthors,
+  getPublishedWorks,
 } from '../lib/content';
 import { createPublicSupabaseClient } from '../lib/supabase';
 import { PUBLIC_SUPABASE_KEY, PUBLIC_SUPABASE_URL } from 'astro:env/client';
@@ -26,6 +28,11 @@ const recentWorks = [...works]
   .sort((left, right) => right.year - left.year)
   .slice(0, 3);
 
+// Datos de la cronología interactiva para el gráfico
+const publishedWorks = supabaseConfigured
+  ? await getPublishedWorks(createPublicSupabaseClient())
+  : [];
+
 const workTypeLabels: Record<string, string> = {
   short_story: 'Cuento',
   novel: 'Novela',
@@ -35,6 +42,70 @@ const workTypeLabels: Record<string, string> = {
   chronicle: 'Crónica',
   anthology: 'Antología',
   comic: 'Historieta',
+};
+
+// Agrupar obras por año para la cronología
+const yearMap = new Map<
+  number,
+  {
+    year: number;
+    count: number;
+    types: Record<string, number>;
+    editorials: Record<string, number>;
+    works: Array<{
+      id: string;
+      title: string;
+      type: string;
+      year: number;
+      slug: string;
+    }>;
+  }
+>();
+
+for (const work of publishedWorks) {
+  if (!yearMap.has(work.year)) {
+    yearMap.set(work.year, {
+      year: work.year,
+      count: 0,
+      types: {},
+      editorials: {},
+      works: [],
+    });
+  }
+  const entry = yearMap.get(work.year)!;
+  entry.count += 1;
+  entry.types[work.type] = (entry.types[work.type] ?? 0) + 1;
+  entry.works.push({
+    id: work.id,
+    title: work.title,
+    type: work.type,
+    year: work.year,
+    slug: work.slug,
+  });
+}
+
+const timelineData = {
+  timeline: Array.from(yearMap.values())
+    .sort((a, b) => a.year - b.year)
+    .map((entry) => ({
+      ...entry,
+    })),
+  summary: {
+    totalWorks: publishedWorks.length,
+    yearRange:
+      yearMap.size > 0
+        ? { min: Math.min(...yearMap.keys()), max: Math.max(...yearMap.keys()) }
+        : { min: null, max: null },
+    typeDistribution: Object.fromEntries(
+      Array.from(
+        publishedWorks.reduce((acc: Map<string, number>, w) => {
+          acc.set(w.type, (acc.get(w.type) ?? 0) + 1);
+          return acc;
+        }, new Map<string, number>()),
+      ),
+    ),
+    editorialDistribution: {},
+  },
 };
 ---
 
@@ -57,36 +128,28 @@ const workTypeLabels: Record<string, string> = {
         </h1>
         <p class="text-bone-400 mt-3 max-w-2xl">
           Registro de obras, autores y editoriales de la ciencia ficción y
-          fantasía cubana contemporánea (1999-2025). Datos extraídos de{' '}
-          <a
-            href="https://revistakorad.wordpress.com/"
-            target="_blank"
-            rel="noopener"
-          >
-            Revista Korad
-          </a>{' '}
-          y almacenados en Supabase.
+          fantasía cubana contemporánea (1999-2025).
         </p>
       </header>
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div class="panel p-6">
           <span class="text-green-500 font-mono text-xs uppercase tracking-widest">
-            entidades
+            entidad
           </span>
           <h2 class="text-2xl font-mono text-bone-50 mt-1">{works.length}</h2>
           <p class="text-bone-400 text-sm mt-2">obras catalogadas</p>
         </div>
         <div class="panel p-6">
           <span class="text-green-500 font-mono text-xs uppercase tracking-widest">
-            entidades
+            entidad
           </span>
           <h2 class="text-2xl font-mono text-bone-50 mt-1">{authors.length}</h2>
           <p class="text-bone-400 text-sm mt-2">autores registrados</p>
         </div>
         <div class="panel p-6">
           <span class="text-green-500 font-mono text-xs uppercase tracking-widest">
-            entidades
+            entidad
           </span>
           <h2 class="text-2xl font-mono text-bone-50 mt-1">
             {editorials.length}
@@ -106,21 +169,21 @@ const workTypeLabels: Record<string, string> = {
 
       <h2 class="section-title">módulos de acceso</h2>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {NAV.map((item) => (
           <a
             href={item.href}
-            class="panel p-6 hover:border-green-500 transition-colors group flex flex-row items-center justify-between"
+            class="panel p-8 hover:border-green-400 hover:bg-bone-200 transition-all duration-300 group flex flex-row items-center justify-between relative"
           >
-            <div>
-              <span class="text-green-500 font-mono text-xs uppercase tracking-widest block mb-1">
+            <div class="group-hover:text-bone-50 transition-colors">
+              <span class="text-green-400 font-mono text-xs uppercase tracking-widest block mb-2">
                 {item.label}
               </span>
               <span class="text-bone-300 font-mono text-sm group-hover:text-bone-50 transition-colors">
                 acceder al módulo
               </span>
             </div>
-            <span class="text-green-500 font-mono text-xs opacity-50 group-hover:opacity-100">
+            <span class="text-green-500 font-mono text-lg group-hover:text-green-400 transition-colors">
               ▸
             </span>
           </a>
@@ -175,6 +238,24 @@ const workTypeLabels: Record<string, string> = {
           ))
         )}
       </div>
+    </section>
+
+    <!-- ── Cronología interactiva ── -->
+    <section class="panel p-8">
+      <div class="hud-corner-tl"></div>
+      <div class="hud-corner-tr"></div>
+      <div class="hud-corner-bl"></div>
+      <div class="hud-corner-br"></div>
+      <div class="hud-line"></div>
+
+      <div class="flex flex-row justify-between items-end mb-6">
+        <h2 class="section-title">línea de tiempo de obras</h2>
+        <a href="/cronologia" class="btn-ship">
+          ver cronología completa
+        </a>
+      </div>
+
+      <TimelineChart {timelineData} height={400} />
     </section>
   </div>
 </BaseLayout>

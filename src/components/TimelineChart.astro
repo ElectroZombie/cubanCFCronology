@@ -1,0 +1,301 @@
+---
+/**
+ * Interactive timeline chart component using Chart.js v4 via CDN.
+ * Displays works published per year with type distribution.
+ *
+ * Props:
+ * - timelineData: Pre-fetched timeline data
+ * - height: Chart height in pixels (default: 400)
+ */
+interface Props {
+  timelineData?: {
+    timeline: Array<{
+      year: number;
+      count: number;
+      types: Record<string, number>;
+      editorials?: Record<string, number>;
+      works: Array<{
+        id: string;
+        title: string;
+        type: string;
+        year: number;
+        slug: string;
+      }>;
+    }>;
+    summary: {
+      totalWorks: number;
+      yearRange: { min: number | null; max: number | null };
+      typeDistribution: Record<string, number>;
+      editorialDistribution: Record<string, number>;
+    };
+  };
+  height?: number;
+}
+
+const { timelineData } = Astro.props;
+
+const workTypeLabels: Record<string, string> = {
+  short_story: 'Cuento',
+  novel: 'Novela',
+  poetry: 'Poesía',
+  play: 'Teatro',
+  essay: 'Ensayo',
+  chronicle: 'Crónica',
+  anthology: 'Antología',
+  comic: 'Historieta',
+};
+---
+
+<div class="panel p-6">
+  <div class="hud-corner-tl"></div>
+  <div class="hud-corner-tr"></div>
+  <div class="hud-corner-bl"></div>
+  <div class="hud-corner-br"></div>
+  <div class="hud-line"></div>
+
+  <h2 class="section-title mb-4">Cronología Interactiva</h2>
+
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.min.js"></script>
+
+  <div class="relative" style="height: 400px;">
+    <canvas id="timeline-chart"></canvas>
+  </div>
+
+  <div class="mt-4 flex flex-wrap gap-2 text-sm font-mono text-bone-400">
+    <span>Total: {timelineData?.summary.totalWorks ?? 0} obras</span>
+    {timelineData?.summary.yearRange.min &&
+      timelineData?.summary.yearRange.max && (
+        <span>
+          {timelineData.summary.yearRange.min}–
+          {timelineData.summary.yearRange.max}
+        </span>
+      )}
+  </div>
+
+  <!-- Type distribution legend -->
+  {timelineData?.summary.typeDistribution &&
+    Object.keys(timelineData.summary.typeDistribution).length > 0 && (
+      <div class="mt-4 flex flex-wrap gap-3 text-xs font-mono">
+        {Object.entries(timelineData.summary.typeDistribution).map(
+          ([type, count]) => (
+            <span class="flex items-center gap-1">
+              <span
+                class="w-2 h-2 rounded"
+                style="background-color: var(--color-green-500); opacity: 0.7;"
+              ></span>
+              <span class="text-bone-300">
+                {workTypeLabels[type] ?? type}: {count}
+              </span>
+            </span>
+          ),
+        )}
+      </div>
+    )}
+</div>
+
+<script is:inline>
+  // Type labels for work types (shared with frontmatter)
+  var workTypeLabels = {
+    short_story: 'Cuento',
+    novel: 'Novela',
+    poetry: 'Poesía',
+    play: 'Teatro',
+    essay: 'Ensayo',
+    chronicle: 'Crónica',
+    anthology: 'Antología',
+    comic: 'Historieta',
+  };
+
+  // Initialize Chart.js from CDN
+  async function initChart() {
+    var canvas = document.getElementById('timeline-chart');
+    if (!canvas) return;
+
+    // Wait for Chart.js to load from CDN
+    await new Promise(function (resolve) {
+      if (window.Chart) {
+        resolve();
+        return;
+      }
+      var interval = setInterval(function () {
+        if (window.Chart) {
+          clearInterval(interval);
+          resolve();
+        }
+      }, 50);
+      setTimeout(function () {
+        clearInterval(interval);
+        resolve();
+      }, 5000);
+    });
+
+    if (!window.Chart) {
+      console.error('Chart.js not available after CDN load timeout');
+      var container = canvas.parentElement;
+      if (container) {
+        container.innerHTML =
+          '<div class="text-center py-8 text-bone-400 font-mono">' +
+          '<p>Gráfico no disponible — Chart.js no se pudo cargar.</p>' +
+          '<p class="text-xs mt-2">Intente recargar la página.</p>' +
+          '</div>';
+      }
+      return;
+    }
+
+    var Chart = window.Chart;
+
+    // Prepare chart data from timeline data
+    var labels = (timelineData?.timeline ?? []).map(function (entry) {
+      return entry.year.toString();
+    });
+    var data = (timelineData?.timeline ?? []).map(function (entry) {
+      return { x: entry.year, y: entry.count };
+    });
+
+    var chartData = {
+      labels: labels,
+      datasets: [
+        {
+          type: 'bar',
+          label: 'Obras publicadas',
+          data: data,
+          backgroundColor: 'rgba(78, 154, 78, 0.1)',
+          borderColor: 'var(--color-green-500)',
+          borderWidth: 2,
+          fill: true,
+        },
+      ],
+    };
+
+    var chartOptions = {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: {
+        mode: 'index',
+        intersect: false,
+      },
+      plugins: {
+        legend: {
+          display: false,
+        },
+        tooltip: {
+          backgroundColor: 'var(--color-space-900)',
+          titleColor: 'var(--color-green-400)',
+          bodyColor: 'var(--color-bone-100)',
+          borderColor: 'var(--color-green-500)',
+          borderWidth: 1,
+          padding: 12,
+          displayColors: false,
+          callbacks: {
+            title: function (context) {
+              var year = context[0].parsed.x;
+              var entry = timelineData?.timeline?.find(function (e) {
+                return e.year === year;
+              });
+              if (!entry) return String(year);
+              return (
+                year +
+                ' — ' +
+                entry.count +
+                ' obra' +
+                (entry.count !== 1 ? 's' : '') +
+                ' publicadas'
+              );
+            },
+            label: function (context) {
+              var year = context.parsed.x;
+              var entry = timelineData?.timeline?.find(function (e) {
+                return e.year === year;
+              });
+              if (!entry) return '';
+              var types = Object.entries(entry.types)
+                .map(function (item) {
+                  return (
+                    '  ' + (workTypeLabels[item[0]] ?? item[0]) + ': ' + item[1]
+                  );
+                })
+                .join('\n');
+              return types;
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          type: 'time',
+          time: {
+            unit: 'year',
+            displayFormats: { year: 'yyyy' },
+            tooltipFormat: 'yyyy',
+          },
+          title: {
+            display: true,
+            text: 'Año',
+            color: 'var(--color-bone-400)',
+            font: { family: 'var(--font-mono)', size: 12 },
+          },
+          grid: {
+            color: 'var(--color-bone-200)',
+            borderColor: 'var(--color-green-500)',
+          },
+          ticks: {
+            color: 'var(--color-bone-400)',
+            font: { family: 'var(--font-mono)', size: 10 },
+            source: 'data',
+          },
+        },
+        y: {
+          title: {
+            display: true,
+            text: 'Número de obras',
+            color: 'var(--color-bone-400)',
+            font: { family: 'var(--font-mono)', size: 12 },
+          },
+          grid: {
+            color: 'var(--color-bone-200)',
+          },
+          ticks: {
+            color: 'var(--color-bone-400)',
+            font: { family: 'var(--font-mono)', size: 10 },
+            stepSize: 1,
+            beginAtZero: true,
+          },
+        },
+      },
+    };
+
+    try {
+      new Chart(canvas, {
+        type: 'bar',
+        data: chartData,
+        options: chartOptions,
+      });
+    } catch (error) {
+      console.error('Failed to create Chart.js chart:', error);
+      var container = canvas.parentElement;
+      if (container) {
+        container.innerHTML =
+          '<div class="text-center py-8 text-bone-400 font-mono">' +
+          '<p>Error al crear el gráfico.</p>' +
+          '<p class="text-xs mt-2">Intente recargar la página.</p>' +
+          '</div>';
+      }
+    }
+  }
+
+  // Run when DOM is ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initChart);
+  } else {
+    initChart();
+  }
+</script>
+
+<style is:global>
+  /* Ensure canvas fills the container */
+  #timeline-chart {
+    width: 100% !important;
+    height: 100% !important;
+  }
+</style>
