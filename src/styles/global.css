@@ -13,26 +13,34 @@
 }
 
 @theme {
-  /* ── Colores principales: verde de pantalla de nave + bone ── */
-  --color-bone-50: #fdfbf7;
-  --color-bone-100: #f7f3e8;
-  --color-bone-200: #efe9d2;
-  --color-bone-300: #e7dfc4;
-  --color-bone-400: #d6cd9c;
+  /* ── Tema claro (principal) ──
+     Los valores por defecto son el modo claro. El modo oscuro (alternativo)
+     restaura la paleta "verde de pantalla de nave sobre espacio profundo"
+     definiendo las mismas variables bajo html.dark (ver final del archivo).
+     Las utilidades de Tailwind 4 resuelven var(--color-*), así que cambiar
+     las variables re-tematiza toda la UI sin tocar los marcado. */
 
-  --color-green-400: #86efac;
-  --color-green-500: #4ade80;
-  --color-green-600: #16a34a;
-  --color-green-700: #15803d;
+  /* Tinta: texto principal y atenuado sobre fondo claro */
+  --color-bone-50: #1c1c18;
+  --color-bone-100: #2a2a24;
+  --color-bone-200: #e8e2d0;
+  --color-bone-300: #4a4a40;
+  --color-bone-400: #6b6b5e;
 
-  /* ── Espacio profundo (fondos) ── */
-  --color-space-900: #050504;
-  --color-space-800: #0a0a08;
-  --color-space-700: #111110;
-  --color-space-600: #1a1a17;
+  /* Verdes oscuros con contraste AA sobre papel claro */
+  --color-green-400: #15803d;
+  --color-green-500: #15803d;
+  --color-green-600: #166534;
+  --color-green-700: #14532d;
+
+  /* Papel cálido: fondos de página y paneles */
+  --color-space-900: #fdfbf5;
+  --color-space-800: #f6f1e3;
+  --color-space-700: #3a3a32;
+  --color-space-600: #2e2e28;
 
   /* ── Bordes de panel ── */
-  --color-panel-border: #16a34a;
+  --color-panel-border: #15803d;
 
   /* ── Tipografía ── */
   --font-mono:
@@ -51,20 +59,19 @@
   --radius-lg: 0;
 
   /* ── Sombras de brillo verde ── */
-  --shadow-glow: 0 0 12px rgba(74, 222, 128, 0.15);
-  --shadow-glow-strong: 0 0 24px rgba(74, 222, 128, 0.3);
+  --shadow-glow: 0 0 12px rgba(21, 128, 61, 0.15);
+  --shadow-glow-strong: 0 0 24px rgba(21, 128, 61, 0.3);
 }
 
-/* ── Capa base: modo claro por defecto ── */
+/* ── Capa base ── */
 html {
-  /* Modo claro: usamos las variables sin sufijo */
   --default-font-family: var(--font-sans);
-  font-size: 1.3125rem; /* 25% larger = +2px at 16px base */
+  font-size: 1.3125rem; /* +2px sobre la base de 16px (25% mayor) */
   scroll-behavior: smooth;
 }
 
 body {
-  /* Modo claro por defecto: usamos las variables sin sufijo */
+  /* Tema claro por defecto; html.dark invierte las variables */
   @apply bg-space-900 text-bone-50;
   margin: 0;
   font-family: var(--font-sans);
@@ -292,89 +299,44 @@ a:hover {
   background: var(--color-green-500);
 }
 
-/* ── Tema oscuro (clase 'dark' en html/body) ── */
-html.dark,
-body.dark {
-  --default-font-family: var(--font-sans);
+/* ── Tema oscuro (alternativo) ──
+   El toggle de BaseLayout.astro añade la clase 'dark' a <html> y la
+   persiste en localStorage. Aquí se restaura la paleta original de
+   pantalla de nave: verde brillante sobre espacio profundo. */
+html.dark {
+  --color-bone-50: #fdfbf7;
+  --color-bone-100: #f7f3e8;
+  --color-bone-200: #efe9d2;
+  --color-bone-300: #e7dfc4;
+  --color-bone-400: #d6cd9c;
+
+  --color-green-400: #86efac;
+  --color-green-500: #4ade80;
+  --color-green-600: #16a34a;
+  --color-green-700: #15803d;
+
+  --color-space-900: #050504;
+  --color-space-800: #0a0a08;
+  --color-space-700: #111110;
+  --color-space-600: #1a1a17;
+
+  --color-panel-border: #16a34a;
+
+  --shadow-glow: 0 0 12px rgba(74, 222, 128, 0.3);
+  --shadow-glow-strong: 0 0 24px rgba(74, 222, 128, 0.5);
 }
 
-body.dark {
-  @apply bg-bone-50 text-space-900;
-}
-
-body.dark .panel {
-  @apply bg-bone-50 text-space-900;
-}
-
-body.dark .work-card {
-  @apply bg-bone-50 text-space-900;
-}
-
-body.dark .nav-link {
-  @apply text-space-700;
-}
-
-body.dark .section-title {
-  @apply text-space-900;
-}
-
-body.dark a {
-  @apply text-green-600;
-}
-
-body.dark a:hover {
-  @apply text-green-500;
-}
-
-body.dark .glow-text {
+/* El brillo verde se readsca en oscuro sobre fondo casi negro */
+html.dark .glow-text {
   text-shadow: 0 0 8px rgba(74, 222, 128, 0.3);
 }
 
-body.dark .shadow-glow {
-  box-shadow: 0 0 12px rgba(74, 222, 128, 0.3);
-}
-
-body.dark .shadow-glow-strong {
-  box-shadow: 0 0 24px rgba(74, 222, 128, 0.5);
-}
-
-body.dark .hud-corner-tl {
-  border-color: var(--color-green-600);
-}
-
-body.dark .hud-corner-tr {
-  border-color: var(--color-green-600);
-}
-
-body.dark .hud-corner-bl {
-  border-color: var(--color-green-600);
-}
-
-body.dark .hud-corner-br {
-  border-color: var(--color-green-600);
-}
-
-body.dark .hud-line {
-  border-color: var(--color-green-600);
-  border-top-width: 1px;
-}
-
-body.dark .btn-ship {
-  @apply text-green-600 border-green-600;
-}
-
-body.dark .btn-ship:hover {
-  @apply bg-green-600 text-bone-50;
-}
-
-body.dark .badge.published {
-  @apply text-green-600 border-green-600/50 bg-green-600/10;
-}
-
-body.dark .badge.draft {
-  @apply text-space-700 border-space-700/50 bg-space-700/10;
-}
-
-body.dark .work-card:hover {
-  border-color: var(--color-green-600);
+/* Transición suave al alternar tema */
+body,
+.panel,
+.work-card {
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease;
 }
